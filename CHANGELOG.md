@@ -9,8 +9,12 @@ All notable changes to Autonomous Ops Platform will be documented here.
 - Registered read-only CPU, disk and network collectors alongside memory.
 - Preserved path, interface and process scope and required corroborating
   evidence before a finding can close an investigation gap.
-- Added per-domain summaries, an offline three-collector demo and regression
-  tests. See the [guide](docs/releases/v0.43-multi-collector-autonomous-investigation.md).
+- Added per-domain summaries and an offline investigation of CPU saturation,
+  filesystem usage and carrier loss in one case.
+- Sent application logs to stderr so JSON output on stdout can be parsed.
+- Documented [installation](docs/setup/installation.md), the
+  [investigation loop](docs/INVESTIGATION_LOOP.md) and the
+  [integration record](docs/CURRENT_STATUS.md#integration-record).
 
 ---
 

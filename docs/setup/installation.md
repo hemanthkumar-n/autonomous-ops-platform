@@ -1,432 +1,195 @@
-# Installation Guide
+# Install Autonomous Ops Platform
 
-Setup instructions for running Autonomous Ops Platform locally.
+Choose the workflow you want to run first. The offline demos are the quickest
+way to check a new installation. Dependency installation needs access to a
+Python package index unless you have the packages cached.
 
----
+| Workflow | What you need after installation |
+|---|---|
+| Offline investigation demos and tests | The Python environment below |
+| Local Linux troubleshooting | A Linux host with the relevant tools and read permissions |
+| Kubernetes inspection | A working kubeconfig or in-cluster credentials and permission to read the target resources |
+| Live AI investigation | A configured model provider. The default is Ollama. Prometheus adds metrics when configured. |
 
-## Prerequisites
+## Install AOP
 
-Required:
+Use Git and Python 3.11 or later. The integrated version was tested with
+Python 3.12.16 on Linux. On Windows, use a WSL shell for the Linux instructions
+or PowerShell for the Python demos. WSL observes its own Linux environment.
 
-- macOS / Linux / Windows (WSL recommended)
-- Python 3.11+
-- Git
-- Docker Desktop
-- Kubernetes enabled
-- Ollama
-- VS Code (recommended)
-
----
-
-## Clone Repository
+### Linux, macOS or WSL
 
 ```bash
 git clone https://github.com/hemanthkumar-n/autonomous-ops-platform.git
 cd autonomous-ops-platform
-```
-
----
-
-## Python Virtual Environment
-
-Create:
-
-```bash
 python3 -m venv venv
-```
-
-Activate:
-
-macOS / Linux:
-
-```bash
 source venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-Windows:
+### Windows PowerShell
 
-```bash
-venv\Scripts\activate
+This example uses the Python 3.12 launcher. Running the virtual environment's
+executables directly also works when script activation is disabled.
+
+```powershell
+git clone https://github.com/hemanthkumar-n/autonomous-ops-platform.git
+Set-Location autonomous-ops-platform
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip install -e .
+.\venv\Scripts\aop.exe --version
+.\venv\Scripts\python.exe -m app.investigation.demo_multi_collector_loop
 ```
 
----
+## Verify the installation
 
-## Install Dependencies
-
-```bash
-python3 -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -e .
-```
-
----
-
-## Validate AOP CLI
+Use the repository root and the virtual environment from the previous step.
+In PowerShell, use `.\venv\Scripts\python.exe` and `.\venv\Scripts\aop.exe`
+in place of `python` and `aop` if the environment is inactive.
 
 ```bash
+python -m pip check
 aop --version
 aop --help
-aop health
-aop kb --help
-aop linux --help
+python -m app.investigation.demo_autonomous_loop
+python -m app.investigation.demo_multi_collector_loop
+python -m unittest discover -s tests -q
 ```
 
-The expected CLI version is:
+For the 29 December 2026 integration, expect `aop, version 0.43.0` and
+287 passing tests. Both demos stop at `rca_candidate` with 85% confidence.
+The [investigation guide](../INVESTIGATION_LOOP.md) explains how to inspect
+the measurements, reproduce the decision and troubleshoot other stop reasons.
 
-```text
-aop, version 0.42.0
-```
+## Optional configuration
 
----
-
-## Docker Desktop
-
-Install Docker Desktop.
-
-Enable:
-
-```text
-Settings → Kubernetes → Enable Kubernetes
-```
-
-Verify:
+The demos work with the defaults. For live integrations, copy
+[.env.example](../../.env.example) to `.env` if you have no local configuration.
+Keep credentials out of version control. Run these commands in Bash.
 
 ```bash
-kubectl cluster-info
+test -f .env || cp .env.example .env
 ```
 
-Expected:
+| Setting | Default | Purpose |
+|---|---|---|
+| `LLM_PROVIDER` | `ollama` | Selects the model provider for live reasoning |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Local model endpoint |
+| `LLM_MODEL_NAME` | `qwen2.5-coder:latest` | Generation model |
+| `EMBEDDING_MODEL_NAME` | `nomic-embed-text` | Embeddings for semantic memory |
+| `PROMETHEUS_URL` | `http://localhost:9090` | Metrics endpoint |
+| `ENABLE_METRICS_ENRICHMENT` | `true` | Enables optional metrics in supported workflows |
+| `INCIDENT_HISTORY_DIR` | `data/incidents` | Structured incident history |
+| `VECTORSTORE_PATH` | `data/vectorstore/chroma` | Vector store directory |
 
-```text
-Kubernetes control plane is running
-```
+## Optional live workflows
 
----
+### Local Linux
 
-## Kubernetes Validation
-
-Check cluster:
+Start by previewing the disk plan. The second command runs the filesystem
+investigation on the current Linux host and disables incident persistence.
 
 ```bash
-kubectl get nodes
+aop linux plan disk --path /var
+aop investigate linux disk --path /var --no-persist
 ```
 
-Expected:
+Choose a path that exists on your machine. Missing utilities and permission
+limits can leave gaps in the result. See the [Linux CLI reference](../LINUX_CLI.md).
 
-```text
-Ready
-```
+### Ollama and Prometheus
 
-Check pods:
+If using the default model provider, start your local Ollama service. For a
+manual installation run `ollama serve` in another terminal if needed. Download
+the models and check your configured endpoints. The commands below use the
+default addresses.
 
 ```bash
-kubectl get pods -A
-```
-
----
-
-## Ollama Installation
-
-Install:
-
-macOS:
-
-```bash
-brew install ollama
-```
-
-Start:
-
-```bash
-ollama serve
-```
-
----
-
-## Pull Local AI Model
-
-Recommended:
-
-```bash
-ollama pull qwen2.5-coder
+ollama pull qwen2.5-coder:latest
 ollama pull nomic-embed-text
+curl -fsS http://localhost:11434/api/tags
+curl -fsS http://localhost:9090/-/ready
 ```
 
-Verify:
+`aop health` checks Kubernetes, Prometheus, Ollama and the local vector store
+path. It probes all three services even if you only use one. Use
+`aop health --strict` when you want an unavailable dependency to return a
+nonzero exit code. A successful endpoint check alone does not verify that a
+model can generate a response or that a metrics query will return samples.
 
-```bash
-curl http://localhost:11434/api/tags
-```
+### Kubernetes inspection
 
-Expected:
-
-```json
-{
-  "models": [...]
-}
-```
-
----
-
-## Showcase Workflow
-
-Create the sample namespace:
-
-```bash
-kubectl create namespace ai-lab
-```
-
-Apply one or both sample incidents:
-
-```bash
-kubectl apply -f kubernetes/incidents/imagepull/broken-nginx.yaml
-kubectl apply -f kubernetes/incidents/oomkilled/oom-test.yaml
-```
-
-Run the investigation:
-
-```bash
-aop investigate k8s --namespace ai-lab
-```
-
-Fast SRE triage:
-
-```bash
-aop kb health -n ai-lab
-aop kb po -n ai-lab
-aop kb ev -n ai-lab
-```
-
-Export a presentation-ready Markdown report:
-
-```bash
-aop investigate k8s \
-  --namespace ai-lab \
-  --format markdown \
-  --output reports/ai-lab-incident.md
-```
-
-Inspect learned incident memory:
-
-```bash
-aop memory search --namespace ai-lab
-```
-
----
-
-## Module Validation
-
-### Log Tool
-
-```bash
-python -m app.tools.kubernetes.log_tools
-```
-
----
-
-### Event Tool
-
-```bash
-python -m app.tools.kubernetes.event_tools
-```
-
----
-
-### Incident Context Engine
-
-```bash
-python -m app.tools.kubernetes.incident_context
-```
-
----
-
-### AI RCA Engine
-
-```bash
-python -m app.agents.sre.rca_agent
-```
-
----
-
-## Generate Sample Kubernetes Incidents
-
-### ImagePullBackOff
-
-Apply:
-
-```bash
-kubectl apply -f kubernetes/incidents/imagepull/broken-nginx.yaml
-```
-
-Verify:
-
-```bash
-kubectl get pods -n ai-lab
-```
-
-Expected:
-
-```text
-ImagePullBackOff
-```
-
----
-
-### OOMKilled
-
-Apply:
-
-```bash
-kubectl apply -f kubernetes/incidents/oomkilled/oom-test.yaml
-```
-
-Verify:
-
-```bash
-kubectl get pods -n ai-lab
-```
-
-Expected:
-
-```text
-OOMKilled
-CrashLoopBackOff
-```
-
----
-
-## Common Troubleshooting
-
-### pip not found
-
-Use:
-
-```bash
-python3 -m pip install -r requirements.txt
-```
-
----
-
-### Kubernetes config issue
-
-Verify:
+Docker Desktop with Kubernetes enabled is one local option. An existing lab
+cluster also works. Confirm the current context and permissions before using
+the [Kubernetes shortcuts](../KUBERNETES_CLI.md).
 
 ```bash
 kubectl config current-context
+kubectl cluster-info
+kubectl get nodes
+aop kb health
+aop kb po
+aop kb ev
 ```
 
-If missing:
+### Optional incident lab
 
-Enable Kubernetes in Docker Desktop.
-
----
-
-### Module import issue
-
-Wrong:
+The following commands **create resources and intentionally cause failures**.
+Use a disposable cluster and a new `ai-lab` namespace. If that namespace already
+exists, stop and check its ownership before applying anything. The image pull
+example requests a nonexistent image tag. The memory example runs a stress
+process above its container memory limit.
 
 ```bash
-python app/agents/sre/rca_agent.py
-```
-
-Correct:
-
-```bash
-python -m app.agents.sre.rca_agent
-```
-
----
-
-### Ollama connection issue
-
-Check:
-
-```bash
-curl http://localhost:11434/api/tags
-```
-
-If failed:
-
-```bash
-ollama serve
-```
-
----
-
-### No pods visible
-
-Check namespace:
-
-```bash
-kubectl get pods -A
-```
-
-or:
-
-```bash
+kubectl create namespace ai-lab
+kubectl apply -f kubernetes/incidents/imagepull/broken-nginx.yaml
+kubectl apply -f kubernetes/incidents/oomkilled/oom-test.yaml
 kubectl get pods -n ai-lab
+aop kb ev -n ai-lab
 ```
 
----
+Allow time for the symptoms to appear. Check the previous termination state
+for `OOMKilled`. A pod may show `CrashLoopBackOff` while waiting to restart.
 
-## Development Workflow
-
-Typical workflow:
-
-1. generate incident
-2. run `aop health`
-3. run `aop investigate k8s`
-4. inspect the generated RCA and remediation
-5. export a Markdown report
-6. query operational memory
-
-Run offline regression tests:
+With the selected model available, create a local Markdown report of active
+incidents. The report may include workload details. Review it before sharing.
+`--no-persist` disables incident-memory writes while `--output` still writes
+the report. If the workflow detects no active incident, it exits without
+creating a report.
 
 ```bash
-python -m unittest discover -s tests -v
+aop investigate k8s --namespace ai-lab --no-persist \
+  --format markdown --output reports/ai-lab-incident.md
 ```
 
----
+To exercise incident memory, run `aop investigate k8s --namespace ai-lab`
+without `--no-persist` and inspect `aop memory search --namespace ai-lab`.
 
-## Recommended Next Extensions
+After the lab, confirm the context again. Remove only the two resources you
+created from the sample manifests. These commands leave the namespace intact.
 
-Suggested next implementations:
+```bash
+kubectl config current-context
+kubectl delete -f kubernetes/incidents/imagepull/broken-nginx.yaml
+kubectl delete -f kubernetes/incidents/oomkilled/oom-test.yaml
+```
 
-- incident recurrence and pattern intelligence
-- approval-gated remediation execution
-- richer deployment-level Kubernetes context
-- Linux diagnostics
-- AWS operational intelligence
-- enterprise knowledge integrations
+## Troubleshooting
 
----
+| Symptom | First check |
+|---|---|
+| `aop` is missing or shows an older version | Run `python -m pip show autonomous-ops-platform`. Check the editable project location, then run `python -m pip install -e .` from that checkout. |
+| A module import fails | Confirm the interpreter with `python -c "import sys; print(sys.executable)"`. Run modules with `python -m` from the repository root. |
+| HTTPX reports a missing `socksio` package | If your environment uses a SOCKS proxy, install the optional transport in the same environment with `python -m pip install "httpx[socks]==0.28.1"`. |
+| Health shows unavailable dependencies | Check only the live services required for your workflow. The fixture demos run without them. |
+| No Kubernetes pods appear | Check `kubectl config current-context`, then `kubectl get pods -n ai-lab` and the account's read permissions. |
+| JSON parsing fails | Keep stdout and stderr separate. Logs go to stderr. For example, use `python -m app.investigation.demo_multi_collector_loop --format json \| python -m json.tool`. |
 
-## Local Development Notes
-
-Recommended tools:
-
-- VS Code
-- Python extension
-- Docker Desktop
-- Kubernetes CLI
-- GitHub CLI (optional)
-
----
-
-## Verification Checklist
-
-Ensure:
-
-- Python installed
-- virtual environment active
-- dependencies installed
-- Docker Desktop running
-- Kubernetes enabled
-- kubectl working
-- Ollama running
-- model downloaded
-- sample incidents deployed
-- incident context generation working
-- AI RCA working
-- `aop --help` working
-- offline regression tests passing
+For a component-level check of a configured live lab, use
+`python -m app.tools.kubernetes.log_tools`,
+`python -m app.tools.kubernetes.event_tools`,
+`python -m app.tools.kubernetes.incident_context` or
+`python -m app.agents.sre.rca_agent`. These modules can contact external
+services. See [the current status](../CURRENT_STATUS.md) for validation scope.

@@ -1,13 +1,17 @@
 # Autonomous Ops Platform: Codex Memory
 
-Updated: 2026-08-08
+Updated 29 December 2026
 
 ## Purpose
 
-AOP is an AI-native operational intelligence runtime for SRE and platform
-engineering. Kubernetes incident intelligence and the first deterministic
-Linux troubleshooting CLI are implemented. AWS, Terraform, UI, collaboration,
-and autonomous execution remain future domains.
+Autonomous Ops Platform helps engineers investigate Linux and Kubernetes
+incidents. Its read-only investigation loop can gather evidence from several
+Linux domains and produce a candidate. Operators retain responsibility for
+validation and remediation.
+
+Use [current status](CURRENT_STATUS.md) for the merge record and
+[project handover](PROJECT_HANDOVER.md) for the implementation map. Earlier
+entries below describe the state at each milestone.
 
 Long-term product direction is preserved in:
 
@@ -56,14 +60,10 @@ Remediation is advisory and non-destructive.
 
 ## Current Baseline
 
-- Version: `0.42.0`
-- Branch: `main`
-- Remote baseline: `origin/main`
-- Python: `3.11+`
-- CLI entry point: `aop`
-- Tests: two hundred forty-eight offline regression tests passing
-- Real Ollama generation and 768-dimensional embeddings verified
-- Full live demo still requires Kubernetes and Prometheus to be running
+- Development version `0.43.0` on `main`, integrated at [63fa232](https://github.com/hemanthkumar-n/autonomous-ops-platform/commit/63fa2326e06fd16a061f0a647cfff95be3e5732a).
+- Installable `aop` CLI, Python 3.11+, and 287 passing offline tests on Linux with Python 3.12.16.
+- Both fixture demos stop at an 85% candidate. The [operator guide](INVESTIGATION_LOOP.md) explains the evidence and score.
+- Live Kubernetes, Prometheus and model validation are separate from the offline suite.
 
 ## Implemented Runtime
 
@@ -82,6 +82,22 @@ Semantic-memory failure degrades to exact structured memory. Missing memory
 does not block analysis from current evidence.
 
 ## Latest Release Memory
+
+### v0.43.0 development snapshot
+
+The merged Linux registry contains memory, CPU, disk and network collectors.
+AOP uses the affected host, path, interface or PID to check the origin of
+evidence. The caller registers collectors explicitly. Autonomous collection
+sets `persist=False`. An unrelated finding or an uncorroborated summary
+cannot resolve the requested gap.
+
+The [multi-collector demo](releases/v0.43-multi-collector-autonomous-investigation.md)
+uses three requests and records 15 items. Three finding IDs support the
+candidate. JSON goes to stdout and application logs go to stderr. The
+[roadmap](ROADMAP.md#remaining-v043-work) tracks Kubernetes and metrics
+adapters for the same loop.
+
+### Earlier milestones
 
 v0.42.0 makes unified retrieval the shared reasoning-agent path:
 
@@ -535,19 +551,19 @@ mismatch, risky boot args, and insufficient evidence.
 Linux command reasoning:
 
 ```text
-aop linux explain <command>
+aop linux explain "df -hT"
   -> command purpose
   -> argument meaning
   -> troubleshooting value
   -> risk and root-read notes
   -> related next commands
 
-aop linux plan disk --path <path>
+aop linux plan disk --path /var
   -> read-only investigation order
   -> capacity, inode, mount, growth, deleted-open file, kernel, and I/O checks
   -> Kubernetes node and AWS/EBS correlation
 
-aop linux plan scenario <scenario>
+aop linux plan scenario high-load
   -> senior Linux scenario planning
   -> symptoms, likely causes, first safe checks, interpretation, and traps
   -> Kubernetes, AWS, and cgroup correlation where relevant
@@ -626,6 +642,13 @@ prompts through `app/prompts/shared/cross_domain.py`.
 
 ```text
 app/cli/main.py
+app/investigation/models.py
+app/investigation/evidence_planner.py
+app/investigation/autonomous_loop.py
+app/investigation/confidence.py
+app/investigation/linux_scope.py
+app/investigation/collectors/
+app/investigation/demo_multi_collector_loop.py
 app/cli/investigate.py
 app/cli/health.py
 app/cli/kubernetes.py
@@ -664,6 +687,18 @@ Read only files relevant to the current task. Use README or ADRs only when
 architecture history or setup details are specifically needed.
 
 ## Showcase Commands
+
+For an offline run after [installation](setup/installation.md), use the
+following commands from the repository root.
+
+```bash
+python -m app.investigation.demo_autonomous_loop
+python -m app.investigation.demo_multi_collector_loop --format json
+python -m unittest discover -s tests -q
+```
+
+The following examples include live checks. Confirm the host, kubeconfig,
+namespace and provider settings first.
 
 ```bash
 source venv/bin/activate
@@ -794,17 +829,12 @@ ENABLE_DESTRUCTIVE_REMEDIATION=false
 
 ## Next Priorities
 
-1. Convert storage/LVM/NFS into deterministic Linux investigators.
-3. Prepare dashboard/evidence timeline summaries from the enriched workflow.
-4. Run and record a complete live Kubernetes/Prometheus showcase.
-5. Add CI for tests, formatting, linting, and type checks.
-6. Validate Linux disk diagnosis against real ext4, XFS, LVM, container, and
-   cloud-volume examples.
-5. Extend the next Linux scenario plan into deterministic investigation,
-   starting with CPU/load and `D` state.
-6. Add recurrence and incident-pattern intelligence.
-7. Introduce structured AI output contracts.
-8. Add approval-gated execution only after governance exists.
+1. Add a read-only Kubernetes collector that checks pod and container identity.
+2. Add bounded Prometheus history with explicit limits and sample timestamps.
+3. Test competing hypotheses across workload, node and metrics evidence.
+4. Expand fixed retrieval cases and validate the live showcase independently.
+
+See the [roadmap](ROADMAP.md#remaining-v043-work) for the detailed checks.
 
 ## Codex Startup Rule
 

@@ -1,11 +1,11 @@
 # Autonomous Ops Platform
 
 <p align="center">
-  <strong>AI-Native Operational Intelligence for SRE and Platform Engineering</strong>
+  <strong>Evidence-based incident investigation for SRE and platform teams</strong>
 </p>
 
 <p align="center">
-  Linux • Kubernetes • AWS • Observability • Incident Intelligence • Operational Memory
+  Linux • Kubernetes • Prometheus • Incident history • AI-assisted analysis
 </p>
 
 <p align="center">
@@ -21,144 +21,112 @@
 
 ## Overview
 
-Autonomous Ops Platform (AOP) is an operational intelligence platform for
-Site Reliability Engineering, platform engineering, and infrastructure
-operations.
+Autonomous Ops Platform (AOP) helps on-call engineers investigate Linux and
+Kubernetes incidents. It collects observations, tests possible explanations
+and records which evidence is still missing. The investigation loop stops at
+a root cause candidate and leaves confirmation and remediation to the operator.
 
-> **Mission:** Build a unique SRE tool that captures experienced Linux,
-> Kubernetes, AWS, observability, and incident-response judgment as one source
-> of operational truth. AOP should teach, investigate, remember, and guide
-> safe action instead of behaving like a generic command wrapper.
+**Development version 0.43.0** · [Current status](docs/CURRENT_STATUS.md) ·
+[Installation](docs/setup/installation.md) · [Investigation guide](docs/INVESTIGATION_LOOP.md) ·
+[Roadmap](docs/ROADMAP.md)
 
-AOP combines:
+## Quick start
 
-- deterministic infrastructure troubleshooting
-- Kubernetes and Prometheus evidence collection
-- AI-assisted root cause analysis
-- safe remediation guidance
-- structured and semantic incident memory
-- reusable CLI workflows for SRE teams
+Run one incident investigation on your laptop or workstation. The demo uses simulated
+command output and the real CPU, disk and network diagnostic agents.
+After installation, it runs offline without Docker, Kubernetes, Prometheus
+or a model server.
 
-The long-term goal is to provide one operational source of truth across Linux,
-Kubernetes, AWS, observability systems, runbooks, incident history, and human
-approval workflows.
+Use Python 3.11 or later in Linux, macOS or WSL. For native Windows, follow
+the [PowerShell instructions](docs/setup/installation.md#windows-powershell).
 
-AOP is not intended to be a chatbot wrapper or a Kubernetes-only tool. It is
-being developed as an operational intelligence runtime that can:
-
-```text
-Observe
-  -> Collect Evidence
-  -> Detect
-  -> Correlate
-  -> Remember
-  -> Reason
-  -> Recommend
-  -> Validate
-  -> Act Safely
-  -> Learn
+```bash
+git clone https://github.com/hemanthkumar-n/autonomous-ops-platform.git
+cd autonomous-ops-platform
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install -e .
+aop --version
+python -m app.investigation.demo_multi_collector_loop
 ```
 
-The durable cross-domain product direction is documented in
-[`docs/AOP_PRODUCT_VISION.md`](docs/AOP_PRODUCT_VISION.md).
+### What the demo found
 
-The enterprise platform evolution is documented in
-[`docs/architecture/enterprise-platform-evolution.md`](docs/architecture/enterprise-platform-evolution.md).
+The example host `worker-07` has a slow service. AOP checks three possible
+contributors in one step.
+
+| Target | Observed evidence | Finding |
+|---|---|---|
+| CPU | 80% user time and 12% system time | CPU saturation |
+| Filesystem containing `/var` | 96% used | Capacity pressure |
+| Network interface `eth0` | Carrier value of `0` | Missing link carrier |
+
+The demo makes **3 requests**, records **15 evidence items** and closes all
+three blocking gaps. Its 85% score comes from the default decision policy.
+An operator still needs to verify whether this workload uses the affected
+filesystem and interface. The JSON keeps `case.root_cause` at `null`.
+
+```bash
+python -m app.investigation.demo_multi_collector_loop --format json | python -m json.tool
+```
+
+The [investigation guide](docs/INVESTIGATION_LOOP.md) explains which three
+findings support the candidate, why other observations add context and how
+to preview a plan without collecting anything.
+
+### Choose a workflow
+
+| Goal | Command | Requirements |
+|---|---|---|
+| Explore memory pressure after a pod restart | `python -m app.investigation.demo_autonomous_loop` | Offline fixture |
+| Review a disk plan before running checks | `aop linux plan disk --path /var` | [Linux CLI](docs/LINUX_CLI.md) |
+| Inspect a local filesystem without saving an incident | `aop investigate linux disk --path /var --no-persist` | Linux host and access to the path |
+| Find unhealthy pods | `aop kb po -n ai-lab` | [Kubernetes access](docs/KUBERNETES_CLI.md) and the named namespace |
+| Investigate unhealthy workloads with AI | `aop investigate k8s --namespace ai-lab --no-persist` | Kubernetes and a [configured model](docs/setup/installation.md#ollama-and-prometheus) |
+| Validate a checkout | `python -m unittest discover -s tests -q` | [Offline test setup](docs/setup/installation.md#verify-the-installation) |
+
+### Scope of the investigation loop
+
+The opt-in Linux registry covers memory, CPU, disk and network. It validates
+the requested target, requires measurements that support the primary finding
+and keeps unresolved gaps visible. Live collectors run on the local machine
+with incident persistence disabled. Standalone CLI investigations can save
+incident history. Use `--no-persist` where supported to disable those writes.
+
+Kubernetes inspection and Prometheus enrichment are available in the existing
+incident workflow. Their adapters for the autonomous loop are
+[planned work](docs/ROADMAP.md#remaining-v043-work).
 
 ## Platform Evolution
 
-AOP is being built as a staged platform, not as a one-off CLI.
+The project's goal is to preserve the judgment experienced SREs bring to a
+Linux, Kubernetes or cloud incident. For each recommendation, an engineer
+should be able to see what was observed, what is missing and which check
+would distinguish the most likely explanations.
 
-```text
-Reactive Operations
-  -> AI-Assisted Incident Response
-  -> Operational Learning Platform
-  -> Autonomous Operational Intelligence
-  -> Safe Self-Healing Platform Engineering
-```
+AOP combines deterministic diagnostics, structured incident history and
+optional semantic search. When an engineer asks for AI-assisted analysis,
+the reasoning layer can use runbooks, reviewed guidance and related incidents.
+Each knowledge source has a limited share of the prompt. A historical match
+can suggest what to check next. Current evidence determines which explanation
+the case supports.
 
-The current implementation proves the early platform core:
-
-- deterministic Linux and Kubernetes evidence collection
-- operational memory
-- provider abstraction
-- token-budget and model-tier planning
-- safe, read-only investigation workflows
-
-The current intelligence milestone is source-diverse bounded retrieval:
-internal runbooks, source-reviewed guidance, incident history, recurring
-patterns, and optional semantic matches share one provenance-bearing interface
-with class-aware prompt budgets.
-
-The dashboard and observability strategy is documented in
-[`docs/architecture/observability-dashboard-strategy.md`](docs/architecture/observability-dashboard-strategy.md).
-AOP will use Prometheus and Grafana where useful, but will keep its own
-provider-neutral evidence and dashboard model for custom UI, reports, AI
-context, alert triage, and incident memory.
-
-For release-by-release human context, read
-[`docs/releases/`](docs/releases/). These notes are written for future team
-members, ChatGPT handoffs, and Codex sessions that need to understand why a
-release exists.
-
----
+- [Product vision](docs/AOP_PRODUCT_VISION.md) covers Linux, Kubernetes, AWS, the operator UI and collaboration.
+- [Platform architecture](docs/architecture/enterprise-platform-evolution.md) explains the longer-term design.
+- [Observability strategy](docs/architecture/observability-dashboard-strategy.md) covers metrics, dashboards and alerting.
 
 ## Current development version
 
-```text
-AOP v0.43.0
-```
-
-The implemented and tested paths currently cover Kubernetes incident
-intelligence, deterministic Linux troubleshooting, Linux disk incident
-intelligence, Linux memory/OOM investigation, Linux CPU/load investigation,
-Linux network/NIC investigation, NIC/interface-card evidence,
-systemd service investigation, a consolidated Linux investigation ladder,
-Kubernetes-to-Linux correlation training, command-reasoning workflows,
-curated Kubernetes issue knowledge, Kubernetes investigation guidance,
-Kubernetes expert shortcuts, Linux expert shortcuts, Linux boot/kernel/grubby
-investigation, deeper Linux storage/LVM/NFS investigation, complex Linux
-scenario plans, host-level Linux correlation, and provider-neutral
-evidence/dashboard contracts, Kubernetes node-to-Linux evidence planning,
-container runtime troubleshooting planning, the first enterprise-grade
-canonical investigation case model, provider-neutral LLM routing with optional
-Kimi/Moonshot configuration, deterministic AI token-budget/model-tier
-planning, restored enterprise platform roadmap/narrative docs, and the first
-Incident Pattern Intelligence recurrence lookup wired into Kubernetes
-investigation output, bounded pattern context in RCA prompts, Linux summary
-recurrence hints, and a safe troubleshooting catalog runner ported from the
-old AOP CLI transition branch, plus the first bounded runbook/RAG retrieval
-foundation for trusted investigation context and a provenance-first import of
-59 public Kubernetes failure-story links from k8s.af, with the first two
-source-backed DNS/conntrack reviews eligible for bounded RAG, plus one unified
-retrieval pipeline and `aop knowledge search` interface across current
-operational knowledge sources. RCA, incident analysis, and remediation now use
-that shared path with source-class prompt allocation diagnostics. A bounded
-autonomous investigation loop can also plan missing evidence, call explicitly
-registered read-only collectors, and stop at an unconfirmed RCA candidate.
-
-### Offline multi-collector demo
-
-One case can now collect CPU, disk and network evidence alongside memory.
-Try the three-domain fixture without a cluster, a Linux host or an LLM.
-
-```bash
-python -m app.investigation.demo_multi_collector_loop
-python -m app.investigation.demo_multi_collector_loop --format json
-```
-
-The demo checks CPU saturation, capacity on `/var` and carrier loss on
-`eth0`. All three gaps close. The case reports an **85% RCA candidate**
-and leaves `root_cause` unset. Live collection is local and opt-in.
-
-See [current status](docs/CURRENT_STATUS.md), the
-[multi-collector guide](docs/releases/v0.43-multi-collector-autonomous-investigation.md)
-and the [evidence checks](docs/releases/v0.43-disk-network-review.md).
+The [v0.43 integration notes](docs/releases/v0.43-multi-collector-autonomous-investigation.md)
+describe the combined collector work on `main`. Version 0.43.0 is marked
+unreleased in the [changelog](CHANGELOG.md).
 
 ### Release Memory
 
 | Release | What it proves | Human reference |
 |---|---|---|
+| `v0.43.0` (development) | The Linux registry covers memory, CPU, disk and network. The demo combines three checks in one case. | [Collector guide](docs/releases/v0.43-multi-collector-autonomous-investigation.md), [review](docs/releases/v0.43-disk-network-review.md) |
 | `v0.42.0` | AOP can reserve prompt capacity by knowledge class and run a bounded read-only evidence loop that stops at an explicit RCA candidate | [`source budgets`](docs/releases/v0.42-source-class-prompt-budgets-agent-adoption.md), [`autonomous loop`](docs/releases/v0.42-autonomous-investigation-loop.md) |
 | `v0.41.0` | AOP can retrieve runbooks, reviewed guidance, exact incidents, recurring patterns, and optional semantic memory through one attributed interface | [`docs/releases/v0.41-unified-operational-knowledge-retrieval.md`](docs/releases/v0.41-unified-operational-knowledge-retrieval.md) |
 | `v0.40.0` | AOP can separate reported incident facts, reusable checks, and risky historical actions before external knowledge enters RAG | [`docs/releases/v0.40-source-reviewed-dns-conntrack-guidance.md`](docs/releases/v0.40-source-reviewed-dns-conntrack-guidance.md) |
@@ -246,7 +214,7 @@ and the [evidence checks](docs/releases/v0.43-disk-network-review.md).
   CNI, logs, PID pressure, and cgroups
 - canonical enterprise investigation core with cases, evidence gaps,
   hypotheses, confidence scoring, reasoning summaries, decisions, audit events,
-  and a Linux memory adapter
+  and four opt-in Linux collectors
 - Linux command explanation through `aop linux explain`
 - read-only disk investigation planning through `aop linux plan disk`
 - read-only complex Linux scenario plans through `aop linux plan scenario`
@@ -277,7 +245,7 @@ and the [evidence checks](docs/releases/v0.43-disk-network-review.md).
 - bounded autonomous investigation loop with registered read-only collectors,
   evidence-gap planning, attempt/step budgets, and RCA candidate semantics
 - Linux investigation summary recurrence hints
-- two hundred forty-eight offline regression tests
+- offline regression coverage for collector scope, failure handling, CLI output and incident history
 
 ### Not Yet Implemented
 
@@ -316,7 +284,9 @@ approval workflows.
 
 ## Five-Minute Showcase
 
-After completing the installation steps:
+For a live lab, first check [service setup](docs/setup/installation.md#optional-live-workflows).
+The commands below use the active Kubernetes context and the local Linux host.
+The final investigation can call the configured model and save incident history.
 
 ```bash
 # Confirm local dependencies and platform access
@@ -348,7 +318,9 @@ remediation guidance, and persisted incident knowledge.
 
 ## Linux SRE CLI
 
-The preserved `tshelper` workflow is now available through native AOP commands:
+The native CLI follows the preserved `tshelper` workflow. Choose individual
+commands for the host under investigation. Substitute existing paths, PIDs,
+interfaces and service names for the examples below.
 
 ```bash
 aop linux health
@@ -482,7 +454,7 @@ swap pressure, low `MemAvailable`, cgroup `memory.high` pressure, and
 insufficient evidence. It remains read-only and does not kill processes, clear
 cache, restart services, or change memory limits.
 
-The `space` and `fs` aliases run the same workflow. AOP checks filesystem
+The `aop linux space` and `aop linux fs` aliases run the disk workflow. AOP checks filesystem
 capacity/type, inodes, mount context, bounded directory usage, recent large
 files, deleted-open files, and recent kernel storage errors.
 
@@ -863,24 +835,13 @@ future placeholders.
 
 ### Prerequisites
 
-- Python 3.11+
-- Git
-- Kubernetes cluster and working kubeconfig
-- Prometheus endpoint
-- Ollama
+Git and Python 3.11+ are enough to install AOP and run the offline examples.
+Use the [quick start](#quick-start) for a fresh checkout or the
+[installation guide](docs/setup/installation.md) for Windows and troubleshooting.
 
-### Setup
-
-```bash
-git clone https://github.com/hemanthkumar-n/autonomous-ops-platform.git
-cd autonomous-ops-platform
-
-python3 -m venv venv
-source venv/bin/activate
-
-pip install -r requirements.txt
-pip install -e .
-```
+For live Kubernetes investigations, configure access to the target cluster
+and a model provider. Prometheus can supply metrics. The following setup
+uses the default Ollama provider.
 
 ### Ollama Models
 
@@ -892,7 +853,7 @@ ollama pull nomic-embed-text
 ### Configuration
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 Important defaults:
@@ -939,9 +900,13 @@ Detailed setup instructions are available in
 
 ## Reproducible Demo Incidents
 
-Create the test namespace:
+These manifests create intentionally failing workloads. Use a disposable
+cluster, verify the current context and start with a new namespace.
+The [incident lab](docs/setup/installation.md#optional-incident-lab) includes
+verification and cleanup commands.
 
 ```bash
+kubectl config current-context
 kubectl create namespace ai-lab
 ```
 
@@ -982,14 +947,15 @@ Run the offline regression suite:
 python -m unittest discover -s tests -v
 ```
 
-Current baseline:
+The integrated snapshot passed **287 tests** on Linux with Python 3.12.16.
+The [installation guide](docs/setup/installation.md#troubleshooting) covers
+proxy-specific dependency errors.
 
-```text
-287 tests passing
-```
+The suite covers the following behavior.
 
-The tests cover:
-
+- planner targets, request budgets and collector failures
+- rejection of uncorroborated findings and evidence from a different host
+- offline multi-collector results and parseable JSON in a fresh process
 - CLI discovery and aliases
 - Linux CLI discovery, JSON output, and prioritized health findings
 - shell-free Linux command execution, timeout handling, and missing utilities
@@ -1045,6 +1011,8 @@ Live Kubernetes and Prometheus validation remains a separate environment test.
 
 | Document | Purpose |
 |---|---|
+| [Current status](docs/CURRENT_STATUS.md) | Verified features, demo results and outstanding work |
+| [Investigation loop](docs/INVESTIGATION_LOOP.md) | Inspect the score, preview a plan and diagnose stop reasons |
 | [`docs/PROJECT_HANDOVER.md`](docs/PROJECT_HANDOVER.md) | Verified baseline, implementation boundaries, engineering rules, and next work |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Current release state and planned next direction |
 | [`docs/AOP_PRODUCT_VISION.md`](docs/AOP_PRODUCT_VISION.md) | Linux, Kubernetes, AWS, UI, Slack/Teams, and onboarding vision |
@@ -1075,8 +1043,11 @@ Live Kubernetes and Prometheus validation remains a separate environment test.
 
 The current detailed roadmap is maintained in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-### 1. Kubernetes Live Showcase
+### 1. Kubernetes and Prometheus investigation
 
+- add a read-only pod collector that checks workload and node identity
+- add a metrics collector with fixed queries and bounded time windows
+- test partial evidence, conflicting identities and failed collection
 - validate Kubernetes and Prometheus end to end
 - record repeatable ImagePullBackOff and OOMKilled demonstrations
 - verify reports and incident-memory persistence
@@ -1092,9 +1063,9 @@ The current detailed roadmap is maintained in [`docs/ROADMAP.md`](docs/ROADMAP.m
 
 - extend the v0.14 Linux complex troubleshooting catalog into deterministic
   investigations
-- convert collected Linux evidence into normalized incident findings
+- expand normalized incident findings to additional Linux workflows
 - add cross-signal classification without replacing operator reasoning
-- persist Linux incidents in structured and semantic operational memory
+- validate retrieval across Linux incident history and semantic memory
 - add AI-assisted RCA grounded only in collected Linux evidence
 - correlate Kubernetes node symptoms with relevant Linux evidence
 - continue expanding command knowledge from real administration experience
@@ -1192,8 +1163,6 @@ https://github.com/hemanthkumar-n
 
 ### Strategic Direction
 
-Autonomous Ops Platform is not intended to remain a Kubernetes troubleshooting
-tool.
-
-It is being architected as a long-term enterprise AI operations platform for
-autonomous reliability engineering.
+The next step is to connect a Kubernetes symptom to the right workload,
+node and metrics window. The [roadmap](docs/ROADMAP.md) describes how AOP
+will test that connection before expanding automation.

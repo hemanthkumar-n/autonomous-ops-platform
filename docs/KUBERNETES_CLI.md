@@ -3,8 +3,16 @@
 Use `aop kb` for fast, read-only SRE troubleshooting. `aop k8s` is an
 equivalent alias.
 
-Use `aop investigate k8s-linux` when you want AOP to explain which Linux
-evidence a Kubernetes symptom requires before deeper RCA:
+The Kubernetes CLI reads the cluster selected by your configuration.
+The standalone investigation workflow can enrich incidents with Prometheus
+data and call a model. Its capabilities are separate from the
+[Linux investigation loop](INVESTIGATION_LOOP.md), whose Kubernetes and
+Prometheus adapters are [planned](ROADMAP.md#remaining-v043-work).
+
+## From a pod symptom to a Linux check
+
+Use `aop investigate k8s-linux` to identify Linux evidence relevant to a
+Kubernetes symptom.
 
 ```bash
 aop investigate k8s-linux --list
@@ -22,13 +30,14 @@ aop investigate k8s-node --node worker-01 --condition DiskPressure --condition R
 aop investigate k8s-node --node worker-01 --condition NetworkUnavailable --format json
 ```
 
-This does not SSH into the node or change Kubernetes resources. It tells the
-SRE which Linux host command should come next, such as:
+The plan leaves the cluster unchanged. Run follow-up checks on the affected
+Linux node in a separate, authorized session. Substitute the node's actual
+paths and interface name. These examples disable local incident storage.
 
 ```bash
-aop investigate linux host --path /var/lib/kubelet --service kubelet.service
-aop investigate linux disk --path /var/lib/containerd
-aop investigate linux network --iface <node-interface>
+aop investigate linux host --path /var/lib/kubelet --service kubelet.service --no-persist
+aop investigate linux disk --path /var/lib/containerd --no-persist
+aop investigate linux network --iface eth0 --no-persist
 ```
 
 Use `aop investigate k8s-knowledge` when you want curated Kubernetes issue
@@ -60,7 +69,7 @@ aop kb po
 aop kb ev
 ```
 
-Scope any command to a namespace with `-n`:
+Use `-n` with commands that support namespace selection.
 
 ```bash
 aop kb health -n payments
@@ -106,11 +115,14 @@ Inspect one pod:
 aop kb desc checkout-abc123 -n payments
 ```
 
-Run full investigation and export a report:
+To export a report without storing a new incident, run the following
+command. It can send incident context to the configured model provider and
+writes a local file if an active incident is found.
 
 ```bash
 aop kb inv \
   -n payments \
+  --no-persist \
   --format markdown \
   --output reports/payments-incident.md
 ```

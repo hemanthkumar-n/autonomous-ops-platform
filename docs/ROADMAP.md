@@ -257,32 +257,49 @@ and Kubernetes symptoms that require Linux node correlation.
 
 ## Remaining v0.43 work
 
-The Linux registry now covers memory, CPU, disk and network. The
-[collector review](releases/v0.43-disk-network-review.md) describes how the
-planner preserves targets and how the loop checks findings.
+The [Linux loop](INVESTIGATION_LOOP.md) already handles memory, CPU, disk
+and network checks. The [current baseline](CURRENT_STATUS.md) records what
+passed. The following milestones describe planned work.
 
-Purpose:
+### 1. Kubernetes read-only collector
 
-```text
-Expand the registered collector model and add evaluation gates before changing
-ranking or enabling broader autonomous evidence collection.
-```
+Start with one pod in one namespace and one cluster. Reuse the
+[incident context collector](../app/tools/kubernetes/incident_context.py)
+and the [request and result contracts](../app/investigation/autonomous_loop.py).
+Keep the set of API reads explicit. Record the workload identity, the
+container's last termination state and the observed node.
 
-Target outcomes:
+An offline test should distinguish an OOM kill from a generic restart.
+A different pod, a missing container, denied access or an absent termination
+reason must leave the relevant gap open. No node connection or workload
+change should follow automatically.
 
-- add Kubernetes read-only and Prometheus collector adapters
-- define golden Linux and Kubernetes retrieval queries
-- assert expected top sources and minimum source-class coverage
-- assert unsafe or unreviewed guidance never enters prompt context
-- measure deterministic prompt-size and token-estimate bounds
-- evaluate autonomous stop reasons, collector failures, and evidence contracts
-- preserve advisory-only behavior and deterministic fallback
+### 2. Bounded Prometheus history
 
-Reference:
+Reuse the [Prometheus client](../app/tools/prometheus/prometheus_client.py)
+behind a small set of named queries. Bound the time window, sample count and
+request timeout. Retain the query identity, resource labels and timestamps
+with each observation.
 
-```text
-docs/roadmap/incident-pattern-intelligence.md
-```
+Test complete data, empty responses, stale samples, mismatched labels and
+timeouts. A missing sample must stay unknown. A valid zero is an observation.
+
+### 3. End-to-end evidence and retrieval checks
+
+Replay a pod restart with competing explanations. Compare the container
+limit, the correct node's Linux memory observations and the metrics window
+before and after the restart. Remove one signal and verify that the case
+records the uncertainty. Repeat with contradictory evidence and a one-request
+budget. The result must leave `root_cause` unset.
+
+Maintain fixed Linux and Kubernetes retrieval cases with expected sources,
+minimum source-class coverage and prompt-size limits. Check that unreviewed
+guidance stays out of the reasoning context and that exact history remains
+available if semantic retrieval fails.
+
+Record live lab validation separately from fixture results. Preserve the
+read-only boundary and review [incident pattern intelligence](roadmap/incident-pattern-intelligence.md)
+before changing how history influences a case.
 
 ## Strategic Phases
 

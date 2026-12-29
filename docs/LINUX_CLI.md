@@ -7,7 +7,22 @@ practices.
 For the current end-to-end troubleshooting order, read
 [`linux/LINUX_INVESTIGATION_LADDER.md`](linux/LINUX_INVESTIGATION_LADDER.md).
 
-Use `aop lx` when you need short Linux expert shortcuts:
+## Choose the right check
+
+| Goal | Example | Effect |
+|---|---|---|
+| Preview the disk investigation | `aop linux plan disk --path /var` | Displays the plan without scanning the filesystem |
+| Collect command output | `aop linux disk --path /var` | Reads local host observations |
+| Diagnose one filesystem | `aop investigate linux disk --path /var --no-persist` | Computes a diagnosis and disables incident storage |
+| Practice an investigation offline | `python -m app.investigation.demo_multi_collector_loop` | Runs CPU, disk and network agents against fixture data |
+
+Standalone investigations can write incident history. Use `--no-persist`
+to suppress those writes on supported commands. The
+[registered Linux collectors](INVESTIGATION_LOOP.md#target-selection)
+disable persistence on every request. Their planner requires an explicit
+disk target even when you intend to investigate `/`.
+
+Use `aop lx` for short Linux expert shortcuts.
 
 ```bash
 aop lx list
@@ -25,6 +40,10 @@ aop lx explain storage --json
 ```
 
 ## Quick Start
+
+Run only the checks relevant to the host. Replace paths such as `/var/log`,
+`/data` and `/var/lib/kubelet` with directories that exist locally. Use the
+actual PID and interface name when investigating a specific workload.
 
 ```bash
 aop linux health
@@ -308,8 +327,6 @@ latency.
 
 The investigation does not run `fsck`, `mkfs`, `mount`, `umount`, `lvextend`,
 `lvremove`, `multipathd`, cleanup commands, or any destructive storage action.
-
-## Memory And OOM Investigation
 
 ## Host-Level Correlation
 

@@ -4,41 +4,28 @@ Updated 29 December 2026
 
 ## Start Here
 
-This is the shortest reliable entry point for a new developer or AI assistant.
-Use current source code and tests as the truth for implemented behavior.
+Start with [current status](CURRENT_STATUS.md) for the verified GitHub
+snapshot, then use the links below for the task at hand. Current source and
+tests determine implemented behavior.
 
-Read next:
-
-1. `README.md` for the product overview and showcase commands.
-2. `docs/AUTONOMOUS_OPS_PLATFORM_MEMORY_LANE.md` for compact implementation
-   memory.
-3. `docs/ROADMAP.md` for current release state and planned next releases.
-4. `docs/AOP_PRODUCT_VISION.md` for the durable Linux, Kubernetes, AWS, UI,
-   Slack/Teams, and company-onboarding direction.
-5. `docs/architecture/enterprise-platform-evolution.md` for the restored
-   enterprise platform narrative and long-term integration direction.
-6. `docs/architecture/observability-dashboard-strategy.md` before adding
-   dashboards, graphing, alert processing, telemetry contracts, or LLM
-   providers.
-7. `docs/roadmap/incident-pattern-intelligence.md` before building recurrence,
-   fingerprinting, clustering, or pattern-aware RCA.
-8. `docs/architecture/external-knowledge-ingestion.md` before importing public
-   postmortems, tickets, vendor runbooks, or company knowledge.
-9. `docs/releases/` for release-by-release human context.
-10. `docs/linux/LINUX_INVESTIGATION_LADDER.md` for the current Linux
-   troubleshooting order.
-11. `docs/LINUX_CLI.md` and
-   `app/memory/knowledgebase/linux_troubleshooting_command_catalog.md` before
-   extending Linux diagnostics.
-
-Do not treat empty modules or directory names as implemented capabilities.
+| Task | Read first |
+|---|---|
+| Install and run an offline case | [Installation](setup/installation.md) and [investigation guide](INVESTIGATION_LOOP.md) |
+| Understand a prior change | [Release notes](releases/README.md) and [project memory](AUTONOMOUS_OPS_PLATFORM_MEMORY_LANE.md) |
+| Extend a collector | [Planner](../app/investigation/evidence_planner.py), [loop](../app/investigation/autonomous_loop.py) and [scope tests](../tests/test_v043_linux_loop.py) |
+| Work on Kubernetes or Linux troubleshooting | [Kubernetes CLI](KUBERNETES_CLI.md), [Linux CLI](LINUX_CLI.md) and [Linux investigation order](linux/LINUX_INVESTIGATION_LADDER.md) |
+| Extend Linux diagnostics | [Command catalog](../app/memory/knowledgebase/linux_troubleshooting_command_catalog.md) and [Linux operations](../app/tools/linux/operations.py) |
+| Change alerts, metrics or providers | [Observability strategy](architecture/observability-dashboard-strategy.md) |
+| Change retrieval or recurrence | [External knowledge](architecture/external-knowledge-ingestion.md) and [incident patterns](roadmap/incident-pattern-intelligence.md) |
+| Plan product work | [Roadmap](ROADMAP.md), [product vision](AOP_PRODUCT_VISION.md) and [enterprise platform](architecture/enterprise-platform-evolution.md) |
 
 ## v0.43 Linux collector integration
 
-The [offline demo](releases/v0.43-multi-collector-autonomous-investigation.md)
-exercises CPU, disk and network checks in one case. The [collector review](releases/v0.43-disk-network-review.md)
-covers scope and evidence requirements. See [current status](CURRENT_STATUS.md)
-for the remaining work.
+The [three-collector demo](releases/v0.43-multi-collector-autonomous-investigation.md)
+checks CPU busy time, space on `/var` and the carrier on `eth0`. It runs offline
+and produces a candidate supported by three specific findings. The
+[regression record](releases/v0.43-disk-network-review.md) explains why a
+different path, interface or diagnosis cannot close the requested gap.
 
 ## Verified Baseline
 
@@ -56,6 +43,8 @@ Verification:
 ```bash
 source venv/bin/activate
 aop --version
+python -m app.investigation.demo_autonomous_loop --format json
+python -m app.investigation.demo_multi_collector_loop --format json
 python -m unittest discover -s tests -q
 git diff --check
 git status --short --branch
@@ -87,6 +76,15 @@ execute a large list of commands.
 
 ## What Is Implemented
 
+### Investigation loop
+
+- `EvidencePlanner` prioritizes blocking gaps and carries target identity.
+- `AutonomousInvestigationLoop` accepts explicitly registered read-only collectors.
+- `build_default_linux_collectors()` registers memory, CPU, disk and network workflows. Each disables incident persistence during collection.
+- The default limits are four requests per step, five steps and twelve total attempts. Failed attempts consume the budget.
+- Linux findings need matching scope, corroboration and an explicit relationship to the requested hypothesis and gap.
+- The case retains a separate `rca_candidate`, reasons and audit history. Confirmation stays with the operator.
+
 ### Kubernetes
 
 - `aop kb` and `aop k8s` read-only SRE shortcuts
@@ -112,11 +110,6 @@ execute a large list of commands.
 - source-class prompt budgets and retrieval diagnostics
 - shared unified retrieval adapter across RCA, incident analysis, and
   remediation
-- bounded autonomous investigation loop with explicit read-only collector
-  registration, evidence-gap planning, and request/step budgets
-- Linux memory collector adapter with persistence disabled during autonomous
-  evidence collection
-- explicit RCA candidate distinct from confirmed root cause
 - Markdown and JSON reports
 - provider-neutral evidence, alert, metric, timeline, and dashboard contracts
 
@@ -232,6 +225,7 @@ The original authored `tshelper` materials remain preserved under
 
 ## What Is Not Implemented
 
+- Kubernetes and Prometheus adapters for the bounded autonomous loop
 - general Linux cross-signal AI RCA across all Linux domains
 - automatic Kubernetes-to-Linux live node evidence collection
 - live Linux node evidence collection from Kubernetes incidents
@@ -286,33 +280,14 @@ and documented.
 
 ## Recommended Next Sequence
 
-1. Validate and record the live Kubernetes plus Prometheus showcase.
-2. Add CI for tests, formatting, linting, and type checks.
-3. Validate the Linux disk workflow against real ext4, XFS, LVM, container,
-   NFS, and cloud-volume examples.
-4. Extend Linux complex scenario plans into deterministic investigation
-   workflows.
-5. Consolidate v0.14-v0.18 into v0.19 release memory and demo guidance.
-6. Add recurrence search across Linux incident memory.
-8. Correlate Kubernetes node symptoms with collected Linux evidence.
-9. Add the operator UI after Linux and Kubernetes share one stable incident
-   contract.
-10. Add Slack/Teams approval surfaces, then AWS evidence adapters.
+1. Implement a read-only Kubernetes collector for one pod and container. Test identity mismatches, unavailable data and denied access.
+2. Add time-bounded Prometheus queries and verify resource labels, freshness and empty results.
+3. Replay the same incident with supporting, missing and contradictory evidence. Verify candidate reasoning and request budgets.
+4. Validate live integrations separately in an isolated lab. Extend CI, filesystem coverage and retrieval evaluations as those fixtures become available.
 
-For the next Linux disk phase, the workflow should distinguish:
-
-```text
-filesystem bytes exhausted
-inode exhaustion
-deleted-open files
-rapid file growth
-mount or read-only state
-filesystem or storage I/O errors
-insufficient evidence
-```
-
-It should explain why it selected a conclusion and recommend the next
-read-only check when confidence is incomplete.
+The [roadmap](ROADMAP.md#remaining-v043-work) has acceptance criteria.
+The next implementation should start from the integrated `main` branch.
+Compare any unpublished local edits before applying them to this baseline.
 
 ## Handover Prompt
 

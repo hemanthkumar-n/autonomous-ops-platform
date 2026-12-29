@@ -1,10 +1,9 @@
 # AOP Release Notes
 
-This folder is the human-readable release memory for Autonomous Ops Platform.
-
-Use it when a new contributor, ChatGPT conversation, or Codex session needs to
-understand what changed, why it changed, how to demo it, and what remains
-unfinished.
+Start with the [current status](../CURRENT_STATUS.md) for the integrated
+version, the [changelog](../../CHANGELOG.md) for a short history or the
+[investigation guide](../INVESTIGATION_LOOP.md) to run the offline demo.
+Older notes describe the behavior and test counts at their own milestones.
 
 ## Releases
 
@@ -15,6 +14,7 @@ See the [CPU work note](v0.43-linux-cpu-collector.md) and
 
 | Release | Focus | Reference |
 |---|---|---|
+| `v0.43.0` (unreleased) | Four read-only Linux collectors, target checks, evidence matching and an offline three-collector demo | [Integration notes](v0.43-multi-collector-autonomous-investigation.md) |
 | `v0.42.0` | Source-class prompt budgets, reasoning-agent adoption, and bounded autonomous evidence collection | [`source budgets`](v0.42-source-class-prompt-budgets-agent-adoption.md), [`autonomous loop`](v0.42-autonomous-investigation-loop.md) |
 | `v0.41.0` | Unified operational knowledge retrieval | [`v0.41-unified-operational-knowledge-retrieval.md`](v0.41-unified-operational-knowledge-retrieval.md) |
 | `v0.40.0` | Source-reviewed DNS and conntrack guidance | [`v0.40-source-reviewed-dns-conntrack-guidance.md`](v0.40-source-reviewed-dns-conntrack-guidance.md) |
