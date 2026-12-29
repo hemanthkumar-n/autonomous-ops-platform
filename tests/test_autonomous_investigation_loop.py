@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from app.investigation import EvidencePlannerPolicy
 from app.investigation.autonomous_loop import (
     AutonomousInvestigationLoop,
     EvidenceCollectionResult,
@@ -57,7 +58,17 @@ class AutonomousInvestigationLoopTests(unittest.TestCase):
         )
 
     def test_planner_prioritizes_gap_and_carries_resource_identity(self) -> None:
-        request = EvidencePlanner().plan(self._case_with_gap()).requests[0]
+        case = self._case_with_gap()
+        case.evidence_gaps.insert(0, EvidenceGap(
+            id="context", description="Optional CPU data",
+            recommended_checks=["aop investigate linux cpu"],
+        ))
+        planner = EvidencePlanner(planner_policy=EvidencePlannerPolicy(max_requests_per_step=1))
+        plan = planner.plan(case)
+        self.assertIsNone(plan.stop_reason)
+        self.assertEqual(len(plan.requests), 1)
+        request = plan.requests[0]
+        self.assertEqual(request.gap_id, "gap-node-memory")
         self.assertEqual(request.collector, "linux_memory")
         self.assertTrue(request.read_only)
         self.assertEqual(request.metadata["cluster"], "cluster-a")
@@ -95,6 +106,11 @@ class AutonomousInvestigationLoopTests(unittest.TestCase):
         ).run(case)
 
         self.assertEqual(result.stop_reason, "rca_candidate")
+        self.assertEqual(result.total_requests_executed, 1)
+        self.assertEqual(result.total_evidence_added, 1)
+        self.assertEqual(result.case.decision.state, "rca_candidate")
+        self.assertGreaterEqual(result.case.decision.confidence, 0.80)
+        self.assertFalse(result.case.evidence_gaps)
         self.assertIsNotNone(result.case.rca_candidate)
         self.assertEqual(result.case.rca_candidate.hypothesis_id, "memory-pressure")
         self.assertIn("MemAvailable is critically low.", result.case.rca_candidate.why)
@@ -164,6 +180,8 @@ class AutonomousInvestigationLoopTests(unittest.TestCase):
         result = AutonomousInvestigationLoop(collectors={}).run(case)
         self.assertEqual(result.stop_reason, "no_registered_safe_collector")
         self.assertEqual(result.total_requests_executed, 0)
+        self.assertEqual(result.total_evidence_added, 0)
+        self.assertTrue(any(event.action == "collector_unavailable" for event in case.audit_timeline))
         self.assertIsNone(result.case.rca_candidate)
 
     def test_request_budget_stops_loop(self) -> None:

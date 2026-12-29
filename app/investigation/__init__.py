@@ -7,7 +7,7 @@ from .autonomous_loop import (
     InvestigationLoopResult,
 )
 from .confidence import ConfidencePolicy, evaluate_case_confidence
-from .evidence_planner import EvidencePlan, EvidencePlanner, EvidenceRequest
+from .evidence_planner import EvidencePlan, EvidencePlanner, EvidencePlannerPolicy, EvidenceRequest
 from .models import (
     AffectedResource,
     AuditEvent,
@@ -31,6 +31,7 @@ __all__ = [
     "EvidenceGap",
     "EvidencePlan",
     "EvidencePlanner",
+    "EvidencePlannerPolicy",
     "EvidenceRequest",
     "Hypothesis",
     "InvestigationCase",

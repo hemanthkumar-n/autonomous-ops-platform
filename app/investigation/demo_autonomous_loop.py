@@ -115,12 +115,19 @@ def main() -> None:
     for step in result.steps:
         print(f"Step {step.number}")
         print(f"  requests: {', '.join(step.executed_request_ids) or 'none'}")
+        print(f"  skipped: {', '.join(step.skipped_request_ids) or 'none'}")
         print(f"  evidence_added: {step.evidence_added}")
         print(f"  decision: {step.decision_state}")
         print(f"  confidence: {step.confidence:.0%}")
         for request in step.plan.requests:
             if request.metadata:
                 print(f"  resource_context: {request.metadata}")
+
+    decision = result.case.decision
+    if decision is not None:
+        print(f"final_decision: {decision.state}")
+        print(f"final_confidence: {decision.confidence:.0%}")
+        print(f"leading_hypothesis: {decision.leading_hypothesis_id}")
 
     candidate = result.case.rca_candidate
     if candidate:
