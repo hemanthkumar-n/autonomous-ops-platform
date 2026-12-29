@@ -9,8 +9,29 @@ from app.investigation.models import InvestigationCase
 from app.orchestration.linux_cpu_workflow import run_linux_cpu_workflow
 from app.schemas.linux import LinuxCpuInvestigation
 
+from ._linux_result import normalize_result, validate_host, validate_request
 
 CpuWorkflow = Callable[..., tuple[LinuxCpuInvestigation, str | None]]
+
+
+def _has_signal(result: LinuxCpuInvestigation) -> bool:
+    """Require a corresponding measurement for the CPU agent's primary finding."""
+    sample = result.vmstat_cpu
+    busy = sample.get("us", 0) + sample.get("sy", 0)
+    high_load = bool(result.load_average and result.cpu_count
+                     and result.load_average[0] > result.cpu_count)
+
+    def stalled(resource: str) -> bool:
+        pressure = result.pressure.get(resource)
+        return bool(pressure and pressure.some and pressure.some.avg10 >= 10)
+
+    return {
+        "cpu_saturation": busy >= 85 or stalled("cpu"),
+        "d_state_blocked_tasks": high_load and result.process_states.get("D", 0) > 0,
+        "io_pressure_behind_load": high_load and (sample.get("wa", 0) >= 20 or stalled("io")),
+        "steal_time_pressure": sample.get("st", 0) >= 10,
+        "high_load_low_cpu": high_load and bool(sample) and busy < 50,
+    }.get(result.primary_diagnosis, False)
 
 
 def build_linux_cpu_collector(workflow: CpuWorkflow = run_linux_cpu_workflow):
@@ -20,40 +41,15 @@ def build_linux_cpu_collector(workflow: CpuWorkflow = run_linux_cpu_workflow):
         request: EvidenceRequest,
         case: InvestigationCase,
     ) -> EvidenceCollectionResult:
+        validate_request(request, "linux_cpu")
         investigation, _ = workflow(persist=False)
-        expected_host = request.metadata.get("host") or request.metadata.get("node")
-        if expected_host and investigation.hostname != expected_host:
-            raise ValueError("CPU evidence came from a different host")
-
+        validate_host(request, investigation)
         evidence = linux_cpu_evidence(investigation)
-        diagnosis = investigation.primary_diagnosis
-        sufficient = (
-            investigation.status == "diagnosed"
-            and diagnosis not in {"insufficient_evidence", "unsupported_platform"}
-            and investigation.confidence >= 80
-            and bool(evidence)
-        )
-        primary_id = f"linux.cpu.finding.{diagnosis}"
-        observed_ids = {item.id for item in evidence}
-        supporting: dict[str, list[str]] = {}
-        reasons: dict[str, list[str]] = {}
-        if sufficient and primary_id in observed_ids:
-            for hypothesis in case.hypotheses:
-                if primary_id in hypothesis.required_evidence_ids:
-                    supporting[hypothesis.id] = [primary_id]
-                    reasons[hypothesis.id] = [investigation.summary]
-
-        return EvidenceCollectionResult(
-            request_id=request.id,
-            evidence=evidence,
-            supporting_evidence=supporting,
-            supporting_reasons=reasons,
-            resolved_gap_ids=[request.gap_id] if sufficient and request.gap_id else [],
-            notes=[
-                f"linux_cpu_primary_diagnosis={diagnosis}",
-                f"linux_cpu_source_confidence={investigation.confidence}",
-                *investigation.evidence_gaps,
-            ],
+        for item in evidence:
+            item.structured["host"] = investigation.hostname
+        return normalize_result(
+            request, case, investigation, evidence,
+            corroborated=_has_signal(investigation),
         )
 
     return collect

@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .confidence import ConfidencePolicy, evaluate_case_confidence
+from .linux_scope import linux_target
 from .models import EvidenceGap, InvestigationCase
 
 
@@ -48,14 +49,22 @@ class EvidencePlannerPolicy:
 
 def _collector_for_check(check: str) -> CollectorKind:
     normalized = check.strip().lower()
-    if "linux memory" in normalized:
-        return "linux_memory"
-    if "linux cpu" in normalized:
-        return "linux_cpu"
-    if "linux disk" in normalized or "linux space" in normalized:
-        return "linux_disk"
-    if "linux network" in normalized or "linux nic" in normalized:
-        return "linux_network"
+    # Select by the command prefix. A quoted path can itself contain "linux cpu".
+    words = normalized.split()
+    if words[:1] == ["aop"]:
+        words = words[1:]
+    if words[:1] == ["investigate"]:
+        words = words[1:]
+    if len(words) >= 2 and words[0] == "linux":
+        if words[1] == "memory":
+            return "linux_memory"
+        if words[1] == "cpu":
+            return "linux_cpu"
+        if words[1] in {"disk", "space"}:
+            return "linux_disk"
+        if words[1] in {"network", "nic"}:
+            return "linux_network"
+        return "manual_review"
     if normalized.startswith("kubectl") or "kubernetes" in normalized:
         return "kubernetes_read"
     if "prometheus" in normalized or "promql" in normalized:
@@ -89,6 +98,8 @@ def _resource_metadata(case: InvestigationCase) -> dict[str, str]:
             metadata["container"] = resource.name
         elif kind == "host" and "host" not in metadata:
             metadata["host"] = resource.name
+        elif kind == "node" and "node" not in metadata:
+            metadata["node"] = resource.name
         elif kind == "process" and "pid" not in metadata:
             metadata["pid"] = resource.labels.get("pid", resource.name)
     return metadata
@@ -100,6 +111,13 @@ def _gap_requests(gap: EvidenceGap, case: InvestigationCase) -> list[EvidenceReq
     requests: list[EvidenceRequest] = []
     for index, check in enumerate(checks, start=1):
         collector = _collector_for_check(check)
+        metadata = context.copy()
+        if collector.startswith("linux_"):
+            try:
+                metadata.update(linux_target(case, collector, check))
+            except ValueError as exc:
+                collector = "manual_review"
+                metadata["review_reason"] = str(exc)
         requests.append(
             EvidenceRequest(
                 id=f"{gap.id}.request.{index}",
@@ -110,7 +128,7 @@ def _gap_requests(gap: EvidenceGap, case: InvestigationCase) -> list[EvidenceReq
                 purpose=gap.reason or gap.description,
                 priority=gap.priority,
                 read_only=True,
-                metadata=context,
+                metadata=metadata,
             )
         )
     return requests

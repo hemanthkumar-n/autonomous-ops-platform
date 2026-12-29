@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.11+-blue" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/AOP-v0.42.0-success" alt="AOP v0.42.0" />
+  <img src="https://img.shields.io/badge/AOP-v0.43.0-blue" alt="AOP v0.43.0" />
   <img src="https://img.shields.io/badge/Kubernetes-SRE%20Shortcuts-326CE5" alt="Kubernetes SRE Shortcuts" />
   <img src="https://img.shields.io/badge/Observability-Prometheus-red" alt="Prometheus" />
   <img src="https://img.shields.io/badge/LLM-Ollama-green" alt="Ollama" />
@@ -103,12 +103,10 @@ release exists.
 
 ---
 
-## Current Release
-
-Current version:
+## Current development version
 
 ```text
-AOP v0.42.0
+AOP v0.43.0
 ```
 
 The implemented and tested paths currently cover Kubernetes incident
@@ -138,8 +136,24 @@ operational knowledge sources. RCA, incident analysis, and remediation now use
 that shared path with source-class prompt allocation diagnostics. A bounded
 autonomous investigation loop can also plan missing evidence, call explicitly
 registered read-only collectors, and stop at an unconfirmed RCA candidate.
-The first v0.43 slice adds Linux CPU evidence to that loop; see the
-[`v0.43 CPU collector work note`](docs/releases/v0.43-linux-cpu-collector.md).
+
+### Offline multi-collector demo
+
+One case can now collect CPU, disk and network evidence alongside memory.
+Try the three-domain fixture without a cluster, a Linux host or an LLM.
+
+```bash
+python -m app.investigation.demo_multi_collector_loop
+python -m app.investigation.demo_multi_collector_loop --format json
+```
+
+The demo checks CPU saturation, capacity on `/var` and carrier loss on
+`eth0`. All three gaps close. The case reports an **85% RCA candidate**
+and leaves `root_cause` unset. Live collection is local and opt-in.
+
+See [current status](docs/CURRENT_STATUS.md), the
+[multi-collector guide](docs/releases/v0.43-multi-collector-autonomous-investigation.md)
+and the [evidence checks](docs/releases/v0.43-disk-network-review.md).
 
 ### Release Memory
 
@@ -971,7 +985,7 @@ python -m unittest discover -s tests -v
 Current baseline:
 
 ```text
-248 tests passing
+287 tests passing
 ```
 
 The tests cover:

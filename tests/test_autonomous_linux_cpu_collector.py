@@ -108,6 +108,8 @@ class AutonomousLinuxCpuCollectorTests(unittest.TestCase):
         self.assertIsNone(result.case.rca_candidate)
         self.assertFalse(result.case.hypotheses[0].supporting_evidence_ids)
         self.assertIn("linux.cpu.finding.io_pressure_behind_load", result.case.evidence_by_id())
+        self.assertEqual([g.id for g in result.case.evidence_gaps], ["gap-cpu"])
+        self.assertEqual(result.case.hypotheses[0].missing_evidence_ids, ["gap-cpu"])
 
     def test_missing_cpu_evidence_keeps_blocking_gap(self) -> None:
         result = AutonomousInvestigationLoop(
@@ -137,6 +139,27 @@ class AutonomousLinuxCpuCollectorTests(unittest.TestCase):
         self.assertIsNone(result.case.rca_candidate)
         self.assertEqual(result.case.evidence_gaps[0].id, "gap-cpu")
         self.assertIn("linux.cpu.finding.cpu_saturation", result.case.evidence_by_id())
+        self.assertFalse(result.case.hypotheses[0].supporting_evidence_ids)
+
+    def test_contradictory_cpu_sample_keeps_gap_open(self) -> None:
+        investigation = self._investigation("cpu_saturation")
+        investigation.vmstat_cpu = {"us": 1, "sy": 1, "id": 98}
+        result = AutonomousInvestigationLoop(
+            collectors={"linux_cpu": build_linux_cpu_collector(lambda **kw: (investigation, None))}
+        ).run(self._case())
+        self.assertIsNone(result.case.rca_candidate)
+        self.assertEqual(result.case.evidence_gaps[0].id, "gap-cpu")
+
+    def test_matching_cpu_finding_cannot_close_unrelated_gap(self) -> None:
+        case = self._case()
+        case.hypotheses[0].missing_evidence_ids = ["another-gap"]
+        result = AutonomousInvestigationLoop(
+            collectors={"linux_cpu": build_linux_cpu_collector(
+                lambda **kw: (self._investigation("cpu_saturation"), None)
+            )}
+        ).run(case)
+        self.assertIsNone(result.case.rca_candidate)
+        self.assertEqual(result.case.evidence_gaps[0].id, "gap-cpu")
         self.assertFalse(result.case.hypotheses[0].supporting_evidence_ids)
 
     def test_other_host_evidence_is_rejected(self) -> None:

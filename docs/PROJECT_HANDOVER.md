@@ -1,6 +1,6 @@
 # Autonomous Ops Platform: Project Handover
 
-Updated: 2026-08-08
+Updated 29 December 2026
 
 ## Start Here
 
@@ -33,13 +33,20 @@ Read next:
 
 Do not treat empty modules or directory names as implemented capabilities.
 
+## v0.43 Linux collector integration
+
+The [offline demo](releases/v0.43-multi-collector-autonomous-investigation.md)
+exercises CPU, disk and network checks in one case. The [collector review](releases/v0.43-disk-network-review.md)
+covers scope and evidence requirements. See [current status](CURRENT_STATUS.md)
+for the remaining work.
+
 ## Verified Baseline
 
 ```text
-Release: 0.42.0
+Development version: 0.43.0
 Branch: main
 Remote: origin/main
-Offline tests: 248 passing
+Offline tests: 287 passing
 CLI entry point: aop
 Python: 3.11+
 ```
@@ -57,7 +64,7 @@ git status --short --branch
 Expected version:
 
 ```text
-aop, version 0.42.0
+aop, version 0.43.0
 ```
 
 ## What AOP Is

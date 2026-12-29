@@ -14,7 +14,8 @@ def get_logger(name: str) -> logging.Logger:
 
     logger.setLevel(logging.INFO)
 
-    handler = logging.StreamHandler(sys.stdout)
+    # Keep stdout machine-readable for CLI and investigation JSON output.
+    handler = logging.StreamHandler(sys.stderr)
 
     formatter = logging.Formatter(
         "%(asctime)s %(levelname)s %(name)s %(message)s"

@@ -1,6 +1,6 @@
 # AOP Roadmap
 
-Updated: 2026-10-09
+Updated 29 December 2026
 
 This roadmap is the public project direction for future contributors, ChatGPT
 handoffs, and Codex sessions. It separates implemented work from planned work
@@ -9,9 +9,12 @@ so the project remains honest and easy to explain.
 ## Current Baseline
 
 ```text
-Current release: v0.42.0
-Status: implemented and pushed
+Development version: v0.43.0
+Status: Linux multi-collector investigation integrated
 ```
+
+The [offline demo](releases/v0.43-multi-collector-autonomous-investigation.md)
+checks CPU, disk and network evidence in a single bounded case.
 
 v0.42.0 adds source-class prompt budgets and completes reasoning-agent
 adoption while introducing the first bounded autonomous evidence loop:
@@ -252,12 +255,11 @@ panic clues, `df`/`du` mismatch, inode exhaustion, deleted-open files,
 read-only remounts, LVM expansion mismatch, container runtime disk pressure,
 and Kubernetes symptoms that require Linux node correlation.
 
-## Next: v0.43
+## Remaining v0.43 work
 
-In progress: the Linux CPU registered collector now feeds load, CPU time,
-pressure, and deterministic findings into the bounded investigation case.
-Disk, network, Kubernetes, Prometheus, and golden evaluation sets remain open.
-See [the CPU collector work note](releases/v0.43-linux-cpu-collector.md).
+The Linux registry now covers memory, CPU, disk and network. The
+[collector review](releases/v0.43-disk-network-review.md) describes how the
+planner preserves targets and how the loop checks findings.
 
 Purpose:
 
@@ -268,7 +270,6 @@ ranking or enabling broader autonomous evidence collection.
 
 Target outcomes:
 
-- add Linux CPU, disk, and network registered collectors
 - add Kubernetes read-only and Prometheus collector adapters
 - define golden Linux and Kubernetes retrieval queries
 - assert expected top sources and minimum source-class coverage

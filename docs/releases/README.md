@@ -8,9 +8,10 @@ unfinished.
 
 ## Releases
 
-v0.43 is in progress. The first slice is documented in
-[`v0.43-linux-cpu-collector.md`](v0.43-linux-cpu-collector.md); the current
-published release remains v0.42.0.
+The v0.43.0 development version integrates the
+[Linux multi-collector loop](v0.43-multi-collector-autonomous-investigation.md).
+See the [CPU work note](v0.43-linux-cpu-collector.md) and
+[scope and evidence checks](v0.43-disk-network-review.md).
 
 | Release | Focus | Reference |
 |---|---|---|

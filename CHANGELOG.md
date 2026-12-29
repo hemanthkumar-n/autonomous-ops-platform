@@ -4,6 +4,16 @@ All notable changes to Autonomous Ops Platform will be documented here.
 
 ---
 
+## v0.43.0 · Unreleased
+
+- Registered read-only CPU, disk and network collectors alongside memory.
+- Preserved path, interface and process scope and required corroborating
+  evidence before a finding can close an investigation gap.
+- Added per-domain summaries, an offline three-collector demo and regression
+  tests. See the [guide](docs/releases/v0.43-multi-collector-autonomous-investigation.md).
+
+---
+
 ## v0.42.0 - Source-Class Prompt Budgets And Agent Adoption
 
 Date: 2026-10-09
