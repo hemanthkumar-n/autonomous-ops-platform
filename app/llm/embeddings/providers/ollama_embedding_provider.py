@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import ollama
-
 from app.config.logging_config import get_logger
 from app.config.settings import settings
 from app.llm.embeddings.providers.base import EmbeddingProvider
@@ -23,6 +21,8 @@ class OllamaEmbeddingProvider(
         """
         Generate embedding vector using Ollama.
         """
+
+        import ollama
 
         logger.info(
             "Generating embedding text_length=%s",

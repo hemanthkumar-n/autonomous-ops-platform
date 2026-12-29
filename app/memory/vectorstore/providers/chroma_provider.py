@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import chromadb
-
 from app.config.logging_config import get_logger
 from app.config.settings import settings
 from app.memory.vectorstore.providers.base import VectorStoreProvider
@@ -19,6 +17,8 @@ class ChromaProvider(VectorStoreProvider):
     """
 
     def __init__(self) -> None:
+        import chromadb
+
         self.client = chromadb.PersistentClient(
             path=settings.VECTORSTORE_PATH,
         )

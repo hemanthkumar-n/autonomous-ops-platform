@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .confidence import ConfidencePolicy, evaluate_case_confidence
+from .linux_scope import linux_target
 from .models import EvidenceGap, InvestigationCase
 
 
@@ -100,6 +101,13 @@ def _gap_requests(gap: EvidenceGap, case: InvestigationCase) -> list[EvidenceReq
     requests: list[EvidenceRequest] = []
     for index, check in enumerate(checks, start=1):
         collector = _collector_for_check(check)
+        metadata = context.copy()
+        if collector.startswith("linux_"):
+            try:
+                metadata.update(linux_target(case, collector, check))
+            except ValueError as exc:
+                collector = "manual_review"
+                metadata["review_reason"] = str(exc)
         requests.append(
             EvidenceRequest(
                 id=f"{gap.id}.request.{index}",
@@ -110,7 +118,7 @@ def _gap_requests(gap: EvidenceGap, case: InvestigationCase) -> list[EvidenceReq
                 purpose=gap.reason or gap.description,
                 priority=gap.priority,
                 read_only=True,
-                metadata=context,
+                metadata=metadata,
             )
         )
     return requests

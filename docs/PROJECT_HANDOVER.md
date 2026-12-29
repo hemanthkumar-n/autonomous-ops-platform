@@ -33,6 +33,15 @@ Read next:
 
 Do not treat empty modules or directory names as implemented capabilities.
 
+## v0.43 Linux collector review · 29 December 2026
+
+- [x] Added read-only disk and network collectors to the opt-in Linux registry.
+- [x] Verified the four reported regressions and ran all 278 offline tests on the feature branch.
+- [ ] Compare any unpublished worktree changes before merging.
+
+See the [review checklist and test evidence](releases/v0.43-disk-network-review.md).
+The release remains v0.42.0. The figures below describe the published baseline.
+
 ## Verified Baseline
 
 ```text

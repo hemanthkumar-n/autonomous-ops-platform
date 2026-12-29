@@ -256,8 +256,11 @@ and Kubernetes symptoms that require Linux node correlation.
 
 In progress: the Linux CPU registered collector now feeds load, CPU time,
 pressure, and deterministic findings into the bounded investigation case.
-Disk, network, Kubernetes, Prometheus, and golden evaluation sets remain open.
-See [the CPU collector work note](releases/v0.43-linux-cpu-collector.md).
+The [Linux collector review](releases/v0.43-disk-network-review.md) adds scoped
+disk and network adapters and tightens CPU and memory evidence matching.
+All 278 offline tests passed on the feature branch. Kubernetes and Prometheus
+adapters and golden evaluation sets are still planned.
+See [the original CPU work note](releases/v0.43-linux-cpu-collector.md).
 
 Purpose:
 
